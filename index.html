@@ -1,0 +1,1618 @@
+<!DOCTYPE html>
+<html lang="en" translate="no">
+<head>
+    <meta name="google" content="notranslate">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coca-Cola | CVP and Inventory Dashboard</title>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* =========================================================
+           THEME & CSS VARIABLES (Coca-Cola Red / Silver Theme)
+           ========================================================= */
+        :root {
+            --coke-red: #F40009;
+            --coke-dark-red: #A30006;
+            --diet-silver: #C0C0C0;
+            --diet-dark-silver: #7A7A7A;
+            --bg-light: #f8f9fa;
+            --text-dark: #212529;
+            --text-light: #ffffff;
+            --card-bg: #ffffff;
+            --border-color: #dee2e6;
+            --success: #28a745;
+            --warning: #ffc107;
+            --danger: #dc3545;
+            --shadow: 0 4px 8px rgba(0, 0, 0, 0.08);
+            --transition: all 0.3s ease;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+        }
+
+        /* =========================================================
+           HEADER & NAVIGATION
+           ========================================================= */
+        header {
+            background: linear-gradient(135deg, var(--coke-red), var(--coke-dark-red));
+            color: var(--text-light);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: var(--shadow);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .brand h1 {
+            font-size: 1.5rem;
+            margin-bottom: 0.2rem;
+            letter-spacing: 1px;
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .badge-healthy { background-color: var(--success); color: white; }
+        .badge-warning { background-color: var(--warning); color: #333; }
+        .badge-danger { background-color: var(--danger); color: white; }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-outline-light {
+            background: transparent;
+            border: 1px solid var(--text-light);
+            color: var(--text-light);
+        }
+        .btn-outline-light:hover { background: var(--text-light); color: var(--coke-red); }
+        .btn-primary { background: var(--coke-red); color: white; }
+        .btn-primary:hover { background: var(--coke-dark-red); }
+
+        .tabs {
+            display: flex;
+            background: var(--diet-silver);
+            padding: 0 2rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .tab-btn {
+            padding: 1rem 2rem;
+            border: none;
+            background: transparent;
+            font-size: 1rem;
+            font-weight: bold;
+            color: #333;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: var(--transition);
+        }
+        .tab-btn.active {
+            border-bottom: 3px solid var(--coke-red);
+            color: var(--coke-red);
+            background-color: rgba(255, 255, 255, 0.4);
+        }
+        .tab-content { display: none; padding: 2rem; }
+        .tab-content.active { display: block; animation: fadeIn 0.3s; }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* =========================================================
+           GRID & CARDS
+           ========================================================= */
+        .grid-layout { display: grid; grid-template-columns: 340px 1fr; gap: 2rem; }
+        .grid-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+        @media (max-width: 1024px) { 
+            .grid-layout { grid-template-columns: 1fr; } 
+            .grid-two-col { grid-template-columns: 1fr; }
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 8px;
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+            border-top: 4px solid var(--diet-silver);
+            margin-bottom: 1.5rem;
+        }
+        .card.card-red { border-top-color: var(--coke-red); }
+
+        .card h2 { 
+            font-size: 1.2rem; 
+            margin-bottom: 1rem; 
+            color: var(--coke-dark-red); 
+            border-bottom: 1px solid var(--border-color); 
+            padding-bottom: 0.5rem; 
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Inputs */
+        .form-group { margin-bottom: 1rem; }
+        .form-group label { display: block; font-weight: bold; margin-bottom: 0.3rem; font-size: 0.85rem; color: #333; }
+        .form-control {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 0.95rem;
+            transition: var(--transition);
+        }
+        .form-control:focus { outline: none; border-color: var(--coke-red); box-shadow: 0 0 0 2px rgba(244,0,9,0.2); }
+        
+        .error-message { color: var(--danger); font-size: 0.85rem; margin-top: 0.3rem; display: none; }
+
+        /* =========================================================
+           KPI GRID & HOVER TOOLTIPS
+           ========================================================= */
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 1rem; }
+        .kpi-card {
+            padding: 1rem;
+            border-radius: 8px;
+            background: var(--bg-light);
+            border-left: 4px solid var(--diet-dark-silver);
+            position: relative;
+        }
+        .kpi-title { 
+            font-size: 0.85rem; 
+            color: #444; 
+            font-weight: bold; 
+            margin-bottom: 0.5rem; 
+            display: flex; 
+            justify-content: space-between;
+            align-items: center;
+        }
+        .kpi-value { font-size: 1.4rem; font-weight: bold; color: #111; }
+        
+        /* KPI Colors */
+        .kpi-good { border-left-color: var(--success); }
+        .kpi-warn { border-left-color: var(--warning); }
+        .kpi-crit { border-left-color: var(--danger); }
+
+        /* Custom Hover Tooltips on Info Button */
+        .info-icon { 
+            cursor: pointer; 
+            color: var(--diet-dark-silver); 
+            font-size: 0.9rem;
+            transition: var(--transition); 
+            position: relative;
+        }
+        .info-icon:hover { color: var(--coke-red); }
+
+        [data-tooltip] {
+            position: relative;
+        }
+        [data-tooltip]:hover::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 125%;
+            right: 0;
+            background: #212529;
+            color: #ffffff;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 0.78rem;
+            font-weight: normal;
+            white-space: pre-wrap;
+            width: 230px;
+            z-index: 999;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            line-height: 1.3;
+            pointer-events: none;
+        }
+
+        /* Tables */
+        .table-responsive { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid var(--border-color); font-size: 0.9rem; }
+        th { background-color: var(--diet-silver); color: #222; font-weight: bold; }
+        tr:hover { background-color: #f1f1f1; }
+
+        /* Chart Containers */
+        .chart-container-sm { position: relative; height: 320px; width: 100%; margin-top: 0.5rem; }
+        .chart-container-lg { position: relative; height: 480px; width: 100%; margin-top: 0.5rem; }
+
+        /* Stock Status Bar */
+        .stock-bar-track {
+            background: #e9ecef;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            height: 28px;
+            position: relative;
+            margin-top: 25px;
+        }
+        .stock-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--coke-red), var(--coke-dark-red));
+            border-radius: 8px 0 0 8px;
+            transition: width 0.3s ease;
+        }
+        .stock-bar-marker {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background: #111;
+        }
+        .stock-bar-marker-max {
+            background: #007bff;
+        }
+        .stock-bar-marker-max span {
+            color: #007bff;
+        }
+        .stock-bar-marker span {
+            position: absolute;
+            top: -22px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 11px;
+            font-weight: bold;
+            color: #111;
+            white-space: nowrap;
+            background: #fff;
+            padding: 1px 5px;
+            border-radius: 3px;
+            border: 1px solid #ccc;
+        }
+
+        /* ABC Tag Badges */
+        .badge-abc { padding: 4px 8px; border-radius: 4px; font-weight: bold; font-size: 0.8rem; }
+        .abc-a { background-color: #dc3545; color: white; }
+        .abc-b { background-color: #ffc107; color: #212529; }
+        .abc-c { background-color: #28a745; color: white; }
+
+        /* Bottom Reference Box */
+        .reference-box {
+            background: #f1f3f5;
+            border: 1px solid #ced4da;
+            border-radius: 8px;
+            padding: 1rem 1.2rem;
+            margin-top: 1rem;
+        }
+        .reference-box h3 { font-size: 0.95rem; color: var(--coke-dark-red); margin-bottom: 0.5rem; }
+        .reference-box ul { list-style-type: square; padding-left: 1.2rem; font-size: 0.85rem; line-height: 1.6; }
+
+        /* Toast Notifications */
+        #toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; }
+        .toast {
+            background: #333; color: white; padding: 10px 20px; border-radius: 4px; box-shadow: var(--shadow);
+            opacity: 0; transform: translateY(20px); animation: toastIn 0.3s forwards;
+            display: flex; align-items: center; gap: 10px;
+        }
+        @keyframes toastIn { to { opacity: 1; transform: translateY(0); } }
+
+        @media print {
+            .header-controls, .tabs, .form-control, button { display: none !important; }
+            body { background: white; }
+            .card { box-shadow: none; border: 1px solid #ccc; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- HEADER -->
+    <header>
+        <div class="brand">
+            <h1>Coca-Cola CVP and Inventory Dashboard</h1>
+            <small style="font-size: 0.78rem; color: #ffd7d7;">Diet Coke CVP Model & Concentrate Plant Inventory Control</small>
+        </div>
+        <div class="header-controls">
+            <span id="system-status" class="badge badge-healthy"><i class="fas fa-check-circle"></i> System Healthy</span>
+            <span style="font-size: 0.85rem;">Updated: <span id="last-updated">--:--:--</span></span>
+            <button class="btn btn-outline-light" onclick="resetDashboard()"><i class="fas fa-undo"></i> Reset</button>
+            <button class="btn btn-outline-light" onclick="window.print()"><i class="fas fa-print"></i> Print</button>
+        </div>
+    </header>
+
+    <!-- TABS -->
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab(event, 'cvp')"><i class="fas fa-chart-line"></i> Diet Coke CVP Analysis</button>
+        <button class="tab-btn" onclick="switchTab(event, 'inventory')"><i class="fas fa-boxes"></i> Plant Inventory Control</button>
+    </div>
+
+    <!-- CVP TAB -->
+    <div id="cvp" class="tab-content active">
+        <div class="grid-layout">
+            <!-- CVP INPUTS -->
+            <div class="card card-red">
+                <h2><i class="fas fa-sliders-h"></i> Production Cost Parameters</h2>
+                <div class="form-group">
+                    <label>Diet Coke Wholesale Price (per 24-Can Case) $</label>
+                    <input type="number" id="cvp-sp" class="form-control" value="50" min="0.01" step="0.01" oninput="calculateCVP()">
+                    <div id="err-sp" class="error-message">Wholesale price must be greater than unit variable costs.</div>
+                </div>
+                <div class="form-group">
+                    <label>Diet Coke Direct VC (Syrup, Cans, CO2, Aspartame) $</label>
+                    <input type="number" id="cvp-vc" class="form-control" value="30" min="0" step="0.01" oninput="calculateCVP()">
+                </div>
+                <div class="form-group">
+                    <label>Bottling Plant Fixed Cost (Lease, Plant Machinery) $</label>
+                    <input type="number" id="cvp-fc" class="form-control" value="10000" min="0" step="1" oninput="calculateCVP()">
+                </div>
+                <div class="form-group">
+                    <label>Expected Sales Volume (Diet Coke Cases)</label>
+                    <input type="number" id="cvp-sales" class="form-control" value="800" min="1" step="1" oninput="calculateCVP()">
+                </div>
+                <hr style="margin: 15px 0; border: 0; border-top: 1px solid var(--border-color);">
+                <div class="form-group">
+                    <label>Target Operating Income $</label>
+                    <input type="number" id="cvp-target" class="form-control" value="5000" min="0" step="1" oninput="calculateCVP()">
+                </div>
+            </div>
+
+            <!-- CVP OUTPUTS & CHARTS -->
+            <div>
+                <!-- KPI GRID (With (i) Info Buttons and Hover Tooltips) -->
+                <div class="card">
+                    <h2><i class="fas fa-tachometer-alt"></i> Key Financial Metrics</h2>
+                    <div class="kpi-grid">
+                        <div class="kpi-card">
+                            <div class="kpi-title">
+                                Cont. Margin / Case 
+                                <i class="fas fa-info-circle info-icon" data-tooltip="Formula: Unit Selling Price - Unit Variable Cost&#10;Represents profit contribution per case."></i>
+                            </div>
+                            <div class="kpi-value" id="kpi-cm">$0.00</div>
+                        </div>
+
+                        <div class="kpi-card">
+                            <div class="kpi-title">
+                                CM Ratio 
+                                <i class="fas fa-info-circle info-icon" data-tooltip="Formula: (Contribution Margin / Selling Price) * 100&#10;Percentage of revenue contributing to Fixed Costs."></i>
+                            </div>
+                            <div class="kpi-value" id="kpi-cmr">0.00%</div>
+                        </div>
+
+                        <div class="kpi-card">
+                            <div class="kpi-title">
+                                Break-even (Cases) 
+                                <i class="fas fa-info-circle info-icon" data-tooltip="Formula: Total Fixed Cost / CM per Case&#10;Minimum cases required to achieve zero net loss."></i>
+                            </div>
+                            <div class="kpi-value" id="kpi-bep-u">0</div>
+                        </div>
+
+                        <div class="kpi-card">
+                            <div class="kpi-title">
+                                Break-even Sales ($) 
+                                <i class="fas fa-info-circle info-icon" data-tooltip="Formula: Fixed Cost / CM Ratio&#10;Total revenue needed to cover all fixed expenses."></i>
+                            </div>
+                            <div class="kpi-value" id="kpi-bep-v">$0.00</div>
+                        </div>
+
+                        <div class="kpi-card">
+                            <div class="kpi-title">
+                                MOS (Cases) 
+                                <i class="fas fa-info-circle info-icon" data-tooltip="Formula: Actual Sales Cases - Break-Even Cases&#10;Safety buffer in sales volume before incurring losses."></i>
+                            </div>
+                            <div class="kpi-value" id="kpi-mos-u">0</div>
+                        </div>
+
+                        <div class="kpi-card">
+                            <div class="kpi-title">
+                                MOS Value ($) 
+                                <i class="fas fa-info-circle info-icon" data-tooltip="Formula: MOS Cases * Selling Price per Case&#10;Revenue cushion above the Break-Even sales point."></i>
+                            </div>
+                            <div class="kpi-value" id="kpi-mos-v">$0.00</div>
+                        </div>
+
+                        <div class="kpi-card" id="card-mos">
+                            <div class="kpi-title">
+                                Margin of Safety % 
+                                <i class="fas fa-info-circle info-icon" data-tooltip="Formula: (MOS Value / Actual Total Revenue) * 100&#10;Percentage decline in sales before breaking even."></i>
+                            </div>
+                            <div class="kpi-value" id="kpi-mos-p">0.00%</div>
+                        </div>
+
+                        <div class="kpi-card">
+                            <div class="kpi-title">
+                                Operating Leverage (DOL) 
+                                <i class="fas fa-info-circle info-icon" data-tooltip="Formula: Total CM / Operating Profit&#10;Sensitivity of net profit relative to % change in sales volume."></i>
+                            </div>
+                            <div class="kpi-value" id="kpi-dol">0.00</div>
+                        </div>
+
+                        <div class="kpi-card" style="background-color: #fff3f3; border-left-color: var(--coke-red);">
+                            <div class="kpi-title">
+                                Target Sales (Cases) 
+                                <i class="fas fa-info-circle info-icon" data-tooltip="Formula: (Fixed Costs + Target Profit) / CM per Case&#10;Volume required to hit target income."></i>
+                            </div>
+                            <div class="kpi-value" id="kpi-target-u">0</div>
+                        </div>
+
+                        <div class="kpi-card" style="background-color: #fff3f3; border-left-color: var(--coke-red);">
+                            <div class="kpi-title">
+                                Target Revenue ($) 
+                                <i class="fas fa-info-circle info-icon" data-tooltip="Formula: (Fixed Costs + Target Profit) / CM Ratio&#10;Dollar revenue needed to hit target profit."></i>
+                            </div>
+                            <div class="kpi-value" id="kpi-target-v">$0.00</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ENHANCED ENLARGED CVP ANALYSIS CHART -->
+                <div class="card card-red">
+                    <h2><i class="fas fa-chart-area"></i> Cost Volume Profit Analysis Chart</h2>
+                    <div class="chart-container-lg">
+                        <canvas id="cvpChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- CONTRIBUTION MARGIN ANALYSIS -->
+                <div class="card">
+                    <h2><i class="fas fa-chart-pie"></i> Contribution Margin Analysis</h2>
+                    <p style="font-size: 0.85rem; color: #555; margin: -6px 0 14px;">Two views of the same number, at two different scales, so nothing gets visually squashed.</p>
+                    <div class="grid-two-col">
+                        <div>
+                            <h3 style="font-size: 0.9rem; color: var(--coke-dark-red); margin-bottom: 4px; text-align:center;">Per Case: Where Does the Price Go?</h3>
+                            <div class="chart-container-sm" style="height: 220px;">
+                                <canvas id="cmChart"></canvas>
+                            </div>
+                            <p id="cm-caption" style="text-align:center; font-size:0.8rem; color:#555; margin-top:6px;"></p>
+                        </div>
+                        <div>
+                            <h3 style="font-size: 0.9rem; color: var(--coke-dark-red); margin-bottom: 4px; text-align:center;">Total Revenue: Where Does It End Up?</h3>
+                            <div class="chart-container-sm" style="height: 220px;">
+                                <canvas id="revenueSplitChart"></canvas>
+                            </div>
+                            <p id="revenue-split-caption" style="text-align:center; font-size:0.8rem; color:#555; margin-top:6px;"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SENSITIVITY ANALYSIS -->
+                <div class="card">
+                    <h2><i class="fas fa-table"></i> Sensitivity Analysis (Break-Even Units Sensitivity)</h2>
+                    <div class="table-responsive">
+                        <table id="sensitivity-table">
+                            <thead>
+                                <tr>
+                                    <th>Variable Factor</th>
+                                    <th>-20%</th>
+                                    <th>-10%</th>
+                                    <th>-5%</th>
+                                    <th style="background: var(--coke-red); color: white;">Base Plan</th>
+                                    <th>+5%</th>
+                                    <th>+10%</th>
+                                    <th>+20%</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- JS Populated -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- ASSUMPTIONS, FORMULAS & DEFINITIONS SECTION (BOTTOM PANEL) -->
+                <div class="card card-red">
+                    <h2><i class="fas fa-book"></i> CVP Analysis: Assumptions, Formulas & Financial Definitions</h2>
+                    <div class="grid-two-col" style="margin-top: 0.5rem;">
+                        <div class="reference-box">
+                            <h3><i class="fas fa-clipboard-check"></i> Key Management Assumptions</h3>
+                            <ul>
+                                <li><strong>Constant Price:</strong> Wholesale price per Diet Coke case remains constant across sales volume.</li>
+                                <li><strong>Linear Variable Costs:</strong> Direct costs (syrup, cans, packaging) change proportionally with output.</li>
+                                <li><strong>Fixed Overhead Constant:</strong> Plant overhead and machinery lease remain fixed within operational capacity.</li>
+                                <li><strong>Single Product / Fixed Mix:</strong> Assumes a homogeneous single-product manufacturing model.</li>
+                                <li><strong>Zero Inventory Accumulation:</strong> Production equals sales (no ending finished goods build up).</li>
+                            </ul>
+                        </div>
+                        <div class="reference-box">
+                            <h3><i class="fas fa-calculator"></i> Essential CVP Formulas</h3>
+                            <ul>
+                                <li><strong>Contribution Margin (CM):</strong> <code>Unit Price - Unit VC</code></li>
+                                <li><strong>Contribution Margin Ratio:</strong> <code>(Unit CM / Selling Price) × 100</code></li>
+                                <li><strong>Break-Even Point (Units):</strong> <code>Fixed Costs / Unit CM</code></li>
+                                <li><strong>Break-Even Point (Revenue):</strong> <code>Fixed Costs / CM Ratio</code></li>
+                                <li><strong>Margin of Safety (MOS):</strong> <code>(Actual Revenue - BEP Revenue) / Actual Revenue</code></li>
+                                <li><strong>Degree of Operating Leverage (DOL):</strong> <code>Total CM / Operating Profit</code></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- INVENTORY TAB -->
+    <div id="inventory" class="tab-content">
+        <div class="grid-layout">
+            <!-- INV INPUTS -->
+            <div>
+                <div class="card card-red">
+                    <h2><i class="fas fa-calculator"></i> Inventory Controls</h2>
+                    <div class="form-group">
+                        <label>Valuation Method (drives Ledger & Closing Stock)</label>
+                        <select id="inv-method" class="form-control" onchange="renderLedger()">
+                            <option value="FIFO">FIFO (First-In, First-Out)</option>
+                            <option value="LIFO">LIFO (Last-In, First-Out)</option>
+                            <option value="WAC">Weighted Average Cost (WAC)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Annual Diet Coke Demand (Cases)</label>
+                        <input type="number" id="inv-demand" class="form-control" value="10000" min="1" step="1" oninput="calculateInventoryKPIs()">
+                    </div>
+                    <div class="form-group">
+                        <label>Syrup Ordering Cost (per Order) $</label>
+                        <input type="number" id="inv-order-cost" class="form-control" value="200" min="0" step="1" oninput="calculateInventoryKPIs()">
+                    </div>
+                    <div class="form-group">
+                        <label>Storage Holding Cost (per Case/Year) $</label>
+                        <input type="number" id="inv-hold-cost" class="form-control" value="4" min="0.01" step="0.01" oninput="calculateInventoryKPIs()">
+                    </div>
+                    <div class="form-group">
+                        <label>Syrup Delivery Lead Time (Days)</label>
+                        <input type="number" id="inv-lead-time" class="form-control" value="5" min="0" step="1" oninput="calculateInventoryKPIs()">
+                    </div>
+                    <div class="form-group">
+                        <label>Safety Stock Buffer (Cases)</label>
+                        <input type="number" id="inv-safety" class="form-control" value="50" min="0" step="1" oninput="calculateInventoryKPIs()">
+                    </div>
+                    <div class="form-group">
+                        <label>Plant Operating Days / Year</label>
+                        <input type="number" id="inv-days" class="form-control" value="250" min="1" step="1" oninput="calculateInventoryKPIs()">
+                    </div>
+                    
+                    <hr style="margin: 15px 0; border: 0; border-top: 1px solid var(--border-color);">
+                    <h2><i class="fas fa-plus-circle"></i> Record Inventory Transaction</h2>
+                    <div class="form-group">
+                        <label>Transaction Date</label>
+                        <input type="date" id="txn-date" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label>Movement Type</label>
+                        <select id="txn-type" class="form-control" onchange="toggleTxnPriceField()">
+                            <option value="OPENING">Opening Stock</option>
+                            <option value="IN">Syrup Batch Received (IN)</option>
+                            <option value="OUT">Cans Dispatched to Market (OUT)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Quantity (Cases/Units)</label>
+                        <input type="number" id="txn-qty" class="form-control" min="1" step="1" placeholder="e.g., 500">
+                    </div>
+                    <div class="form-group" id="txn-price-group">
+                        <label>Unit Purchase Cost $</label>
+                        <input type="number" id="txn-price" class="form-control" min="0.01" step="0.01" placeholder="e.g., 12.50">
+                    </div>
+                    <button class="btn btn-primary" style="width: 100%; justify-content: center;" onclick="addTransaction()">Record Transaction</button>
+                </div>
+            </div>
+
+            <!-- INV OUTPUTS -->
+            <div>
+                <!-- KPI GRID (With (i) Info Buttons and Tooltips) -->
+                <div class="card">
+                    <h2><i class="fas fa-box-open"></i> Bottling Plant Inventory Metrics</h2>
+                    <div class="kpi-grid">
+                        <div class="kpi-card" id="card-stock">
+                            <div class="kpi-title">
+                                Current Stock 
+                                <i class="fas fa-info-circle info-icon" data-tooltip="Total cases remaining in plant warehouse after transactions."></i>
+                            </div>
+                            <div class="kpi-value" id="kpi-stock">0</div>
+                        </div>
+
+                        <div class="kpi-card">
+                            <div class="kpi-title">
+                                Reorder Point (ROP) 
+                                <i class="fas fa-info-circle info-icon" data-tooltip="Formula: (Daily Demand * Lead Time) + Safety Stock&#10;Inventory level that triggers a new order."></i>
+                            </div>
+                            <div class="kpi-value" id="kpi-rop">0</div>
+                        </div>
+
+                        <div class="kpi-card">
+                            <div class="kpi-title">
+                                Maximum Stock 
+                                <i class="fas fa-info-circle info-icon" data-tooltip="Formula: Reorder Point + Economic Order Quantity&#10;Upper storage threshold to prevent overstocking."></i>
+                            </div>
+                            <div class="kpi-value" id="kpi-max-stock">0</div>
+                        </div>
+
+                        <div class="kpi-card" id="card-status">
+                            <div class="kpi-title">
+                                Inventory Health 
+                                <i class="fas fa-info-circle info-icon" data-tooltip="Status based on current stock vs ROP and Safety Stock."></i>
+                            </div>
+                            <div class="kpi-value" id="kpi-inv-status" style="font-size: 1.2rem;">Healthy</div>
+                        </div>
+
+                        <div class="kpi-card">
+                            <div class="kpi-title">
+                                Economic Order Qty 
+                                <i class="fas fa-info-circle info-icon" data-tooltip="Formula: √((2 * Annual Demand * Order Cost) / Holding Cost)&#10;Optimal order size to minimize total costs."></i>
+                            </div>
+                            <div class="kpi-value" id="kpi-eoq">0</div>
+                        </div>
+
+                        <div class="kpi-card">
+                            <div class="kpi-title">
+                                FIFO Valuation 
+                                <i class="fas fa-info-circle info-icon" data-tooltip="First-In, First-Out: Oldest stock cost consumed first; inventory valued at recent prices."></i>
+                            </div>
+                            <div class="kpi-value" id="kpi-fifo">$0.00</div>
+                        </div>
+
+                        <div class="kpi-card">
+                            <div class="kpi-title">
+                                LIFO Valuation 
+                                <i class="fas fa-info-circle info-icon" data-tooltip="Last-In, First-Out: Newest stock cost consumed first; inventory valued at oldest prices."></i>
+                            </div>
+                            <div class="kpi-value" id="kpi-lifo">$0.00</div>
+                        </div>
+
+                        <div class="kpi-card">
+                            <div class="kpi-title">
+                                WAC Valuation 
+                                <i class="fas fa-info-circle info-icon" data-tooltip="Weighted Average Cost: Inventory valued at rolling average cost per unit."></i>
+                            </div>
+                            <div class="kpi-value" id="kpi-wac">$0.00</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STOCK STATUS VIEW -->
+                <div class="card">
+                    <h2><i class="fas fa-ruler-horizontal"></i> Inventory Control Bar</h2>
+                    <div class="stock-bar-track">
+                        <div class="stock-bar-fill" id="stock-bar-fill"></div>
+                        <div class="stock-bar-marker" id="stock-bar-rop-marker"><span>ROP</span></div>
+                        <div class="stock-bar-marker stock-bar-marker-max" id="stock-bar-max-marker"><span>MAX</span></div>
+                    </div>
+                    <p id="stock-bar-note" style="font-size: 0.85rem; color: #555; margin-top: 26px;"></p>
+                </div>
+
+                <!-- ABC ANALYSIS CARD -->
+                <div class="card">
+                    <h2><i class="fas fa-layer-group"></i> Plant Inventory ABC Categorization</h2>
+                    <div class="grid-two-col" style="align-items: center;">
+                        <div>
+                            <div class="chart-container-sm">
+                                <canvas id="abcChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table style="font-size: 0.85rem;">
+                                <thead>
+                                    <tr>
+                                        <th>Class</th>
+                                        <th>Item Description</th>
+                                        <th>Value %</th>
+                                        <th>Valuation ($)</th>
+                                        <th>Control Strategy</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><span class="badge-abc abc-a">A</span></td>
+                                        <td>Syrup Concentrate & Aspartame</td>
+                                        <td>70%</td>
+                                        <td id="abc-val-a">$0.00</td>
+                                        <td>Strict Daily Control, Tight Safety Buffer</td>
+                                    </tr>
+                                    <tr>
+                                        <td><span class="badge-abc abc-b">B</span></td>
+                                        <td>Aluminum Cans & CO2 Gas</td>
+                                        <td>20%</td>
+                                        <td id="abc-val-b">$0.00</td>
+                                        <td>Periodic Review, Standard EOQ</td>
+                                    </tr>
+                                    <tr>
+                                        <td><span class="badge-abc abc-c">C</span></td>
+                                        <td>Pallets & Packaging Film</td>
+                                        <td>10%</td>
+                                        <td id="abc-val-c">$0.00</td>
+                                        <td>Bulk Purchasing, Low Priority</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TRANSACTION LEDGER -->
+                <div class="card">
+                    <h2><i class="fas fa-list-alt"></i> Inventory Transaction Ledger</h2>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Txn ID</th>
+                                    <th>Type</th>
+                                    <th>Qty</th>
+                                    <th>Unit Cost</th>
+                                    <th>Total Value</th>
+                                    <th>Running Qty</th>
+                                    <th>Running Value</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ledger-body">
+                                <!-- Dynamic JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- INVENTORY ASSUMPTIONS & FORMULAS (BOTTOM PANEL) -->
+                <div class="card card-red">
+                    <h2><i class="fas fa-book-open"></i> Inventory Control: Assumptions & Definitions</h2>
+                    <div class="grid-two-col" style="margin-top: 0.5rem;">
+                        <div class="reference-box">
+                            <h3><i class="fas fa-info-circle"></i> Inventory Assumptions</h3>
+                            <p style="font-size:0.82rem; color:#555; margin-bottom:8px;">As required by the assignment brief, the four EOQ/ROP assumptions are stated explicitly below:</p>
+                            <ul>
+                                <li><strong>Demand Rate:</strong> Annual demand is fixed at the "Annual Diet Coke Demand" figure and assumed to occur evenly across every working day of the year (Demand ÷ Operating Days = Daily Demand).</li>
+                                <li><strong>Lead Time:</strong> The "Syrup Delivery Lead Time" is assumed constant and known in advance for every order placed - it does not vary order to order.</li>
+                                <li><strong>Ordering Cost:</strong> The "Syrup Ordering Cost per Order" is assumed to be a fixed cost per order, regardless of order size.</li>
+                                <li><strong>Holding Cost:</strong> The "Storage Holding Cost per Case/Year" is assumed constant per case held in the plant warehouse for the full year.</li>
+                            </ul>
+                        </div>
+                        <div class="reference-box">
+                            <h3><i class="fas fa-square-root-alt"></i> EOQ & Valuation Rules</h3>
+                            <ul>
+                                <li><strong>EOQ Formula:</strong> <code>√((2 × Demand × Ordering Cost) / Holding Cost)</code></li>
+                                <li><strong>Reorder Point (ROP):</strong> <code>(Daily Consumption × Lead Days) + Safety Buffer</code></li>
+                                <li><strong>FIFO Rule:</strong> Charges oldest cost to Production; Closing Stock reflects current replacement costs.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION CONTAINER -->
+    <div id="toast-container"></div>
+
+    <!-- MAIN LOGIC SCRIPT -->
+    <script>
+        // =========================================================
+        // STATE MANAGEMENT & LOCAL STORAGE
+        // =========================================================
+        const defaultState = {
+            cvp: { sp: 50, vc: 30, fc: 10000, sales: 800, target: 5000 },
+            inventoryParams: { demand: 10000, orderCost: 200, holdCost: 4, leadTime: 5, safety: 50, days: 250 },
+            transactions: [
+                { id: 'TXN-000001', date: '2026-06-24', type: 'OPENING', qty: 600, price: 11.50 },
+                { id: 'TXN-000002', date: '2026-06-26', type: 'OUT',     qty: 120, price: null },
+                { id: 'TXN-000003', date: '2026-06-28', type: 'OUT',     qty: 150, price: null },
+                { id: 'TXN-000004', date: '2026-06-30', type: 'IN',      qty: 500, price: 12.00 },
+                { id: 'TXN-000005', date: '2026-07-03', type: 'OUT',     qty: 200, price: null },
+                { id: 'TXN-000006', date: '2026-07-05', type: 'OUT',     qty: 180, price: null },
+                { id: 'TXN-000007', date: '2026-07-08', type: 'IN',      qty: 450, price: 12.25 },
+                { id: 'TXN-000008', date: '2026-07-11', type: 'OUT',     qty: 220, price: null },
+                { id: 'TXN-000009', date: '2026-07-14', type: 'OUT',     qty: 190, price: null },
+                { id: 'TXN-000010', date: '2026-07-16', type: 'IN',      qty: 400, price: 11.90 },
+                { id: 'TXN-000011', date: '2026-07-19', type: 'OUT',     qty: 210, price: null },
+                { id: 'TXN-000012', date: '2026-07-22', type: 'OUT',     qty: 160, price: null }
+            ]
+        };
+
+        let appState = JSON.parse(localStorage.getItem('cokeDashboardState')) || defaultState;
+        let cvpChartInstance = null;
+        let cmChartInstance = null;
+        let revenueSplitChartInstance = null;
+        let abcChartInstance = null;
+        let isSystemHealthy = true;
+        let editingTxnId = null;
+
+        function saveState() {
+            localStorage.setItem('cokeDashboardState', JSON.stringify(appState));
+            updateTimestamp();
+        }
+
+        function updateTimestamp() {
+            const now = new Date();
+            document.getElementById('last-updated').innerText = now.toLocaleTimeString();
+        }
+
+        function setSystemStatus(status, msg) {
+            const badge = document.getElementById('system-status');
+            isSystemHealthy = status === 'healthy';
+            if (status === 'healthy') {
+                badge.className = 'badge badge-healthy';
+                badge.innerHTML = '<i class="fas fa-check-circle"></i> System Healthy';
+            } else if (status === 'warning') {
+                badge.className = 'badge badge-warning';
+                badge.innerHTML = `<i class="fas fa-exclamation-triangle"></i> ${msg}`;
+            } else {
+                badge.className = 'badge badge-danger';
+                badge.innerHTML = `<i class="fas fa-times-circle"></i> ${msg}`;
+            }
+        }
+
+        // =========================================================
+        // UI HELPERS
+        // =========================================================
+        function switchTab(evt, tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            if(evt && evt.currentTarget) evt.currentTarget.classList.add('active');
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            const icon = type === 'success' ? '<i class="fas fa-check-circle" style="color:var(--success)"></i>' : '<i class="fas fa-exclamation-circle" style="color:var(--danger)"></i>';
+            toast.innerHTML = `${icon} ${message}`;
+            container.appendChild(toast);
+            setTimeout(() => { toast.remove(); }, 3000);
+        }
+
+        function formatCurrency(val) { return '$' + parseFloat(val || 0).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
+        function formatPercent(val) { return parseFloat(val || 0).toFixed(2) + '%'; }
+        
+        function updateKpiColor(elementId, value, thresholdWarn, thresholdCrit, higherIsBetter = true) {
+            const el = document.getElementById(elementId);
+            if (!el) return;
+            el.classList.remove('kpi-good', 'kpi-warn', 'kpi-crit');
+            if (higherIsBetter) {
+                if (value <= thresholdCrit) el.classList.add('kpi-crit');
+                else if (value <= thresholdWarn) el.classList.add('kpi-warn');
+                else el.classList.add('kpi-good');
+            } else {
+                if (value >= thresholdCrit) el.classList.add('kpi-crit');
+                else if (value >= thresholdWarn) el.classList.add('kpi-warn');
+                else el.classList.add('kpi-good');
+            }
+        }
+
+        // =========================================================
+        // CVP ANALYSIS LOGIC
+        // =========================================================
+        function getCVPInputs() {
+            return {
+                sp: parseFloat(document.getElementById('cvp-sp').value) || 0,
+                vc: parseFloat(document.getElementById('cvp-vc').value) || 0,
+                fc: parseFloat(document.getElementById('cvp-fc').value) || 0,
+                sales: parseFloat(document.getElementById('cvp-sales').value) || 0,
+                target: parseFloat(document.getElementById('cvp-target').value) || 0
+            };
+        }
+
+        function calculateCVP() {
+            const inputs = getCVPInputs();
+            const errSp = document.getElementById('err-sp');
+            
+            if (inputs.sp <= 0 || inputs.vc < 0 || inputs.fc < 0 || inputs.sales < 0) {
+                setSystemStatus('danger', 'Invalid Cost Inputs');
+                return;
+            }
+            if (inputs.sp <= inputs.vc) {
+                errSp.style.display = 'block';
+                setSystemStatus('danger', 'Price <= VC Error');
+                return;
+            }
+            
+            errSp.style.display = 'none';
+            setSystemStatus('healthy');
+
+            appState.cvp = inputs;
+            saveState();
+
+            const cm = inputs.sp - inputs.vc;
+            const cmRatio = cm / inputs.sp;
+            const bepUnits = inputs.fc / cm;
+            const bepRevenue = inputs.fc / cmRatio;
+            
+            const expectedRevenue = inputs.sales * inputs.sp;
+            const mosUnits = inputs.sales - bepUnits;
+            const mosRevenue = mosUnits * inputs.sp;
+            const mosPercent = expectedRevenue > 0 ? (mosRevenue / expectedRevenue) * 100 : 0;
+            
+            const totalCM = cm * inputs.sales;
+            const operatingIncome = totalCM - inputs.fc;
+            const dol = operatingIncome !== 0 ? (totalCM / operatingIncome) : 0;
+
+            const targetUnits = (inputs.fc + inputs.target) / cm;
+            const targetRevenue = (inputs.fc + inputs.target) / cmRatio;
+
+            document.getElementById('kpi-cm').innerText = formatCurrency(cm);
+            document.getElementById('kpi-cmr').innerText = formatPercent(cmRatio * 100);
+            document.getElementById('kpi-bep-u').innerText = Math.ceil(bepUnits).toLocaleString();
+            document.getElementById('kpi-bep-v').innerText = formatCurrency(bepRevenue);
+            
+            document.getElementById('kpi-mos-u').innerText = Math.round(mosUnits).toLocaleString();
+            document.getElementById('kpi-mos-v').innerText = formatCurrency(mosRevenue);
+            document.getElementById('kpi-mos-p').innerText = formatPercent(mosPercent);
+            updateKpiColor('card-mos', mosPercent, 20, 10, true);
+
+            document.getElementById('kpi-dol').innerText = dol.toFixed(2);
+            document.getElementById('kpi-target-u').innerText = Math.ceil(targetUnits).toLocaleString();
+            document.getElementById('kpi-target-v').innerText = formatCurrency(targetRevenue);
+
+            updateSensitivityTable(inputs.sp, inputs.vc, inputs.fc);
+            updateCVPChart(inputs.sp, inputs.vc, inputs.fc, bepUnits, bepRevenue, inputs.sales);
+            updateCMChart(inputs.sp, inputs.vc, cm, cmRatio);
+            updateRevenueSplitChart(expectedRevenue, inputs.vc * inputs.sales, inputs.fc, operatingIncome);
+        }
+
+        function updateSensitivityTable(baseSP, baseVC, baseFC) {
+            const tableBody = document.querySelector('#sensitivity-table tbody');
+            tableBody.innerHTML = '';
+            
+            const variations = [-0.20, -0.10, -0.05, 0, 0.05, 0.10, 0.20];
+            
+            const rowData = [
+                { label: 'Wholesale Case Price', calc: (v) => baseFC / ((baseSP * (1 + v)) - baseVC) },
+                { label: 'Direct Variable Cost', calc: (v) => baseFC / (baseSP - (baseVC * (1 + v))) },
+                { label: 'Plant Fixed Costs', calc: (v) => (baseFC * (1 + v)) / (baseSP - baseVC) }
+            ];
+
+            rowData.forEach(row => {
+                let tr = document.createElement('tr');
+                tr.innerHTML = `<td><strong>${row.label}</strong></td>`;
+                variations.forEach(v => {
+                    let val = row.calc(v);
+                    let displayVal = val > 0 && isFinite(val) ? Math.ceil(val).toLocaleString() : 'N/A';
+                    let bg = v === 0 ? 'style="background: #fff3f3; font-weight: bold;"' : '';
+                    tr.innerHTML += `<td ${bg}>${displayVal}</td>`;
+                });
+                tableBody.appendChild(tr);
+            });
+        }
+
+        // CVP CHART WITH STRICTLY BOUNDED PROFIT & LOSS SHADING
+        function updateCVPChart(sp, vc, fc, bepUnits, bepRevenue, sales) {
+            const maxUnits = Math.max(bepUnits * 1.6, sales * 1.25, 100);
+            const roundedBEP = Math.max(0, Math.round(bepUnits));
+
+            const revLine = [{ x: 0, y: 0 }, { x: maxUnits, y: maxUnits * sp }];
+            const tcLine = [{ x: 0, y: fc }, { x: maxUnits, y: fc + maxUnits * vc }];
+            const fcLine = [{ x: 0, y: fc }, { x: maxUnits, y: fc }];
+            const bepPoint = (roundedBEP >= 0 && roundedBEP <= maxUnits) ? [{ x: roundedBEP, y: bepRevenue }] : [];
+
+            // The two shading datasets are just the Revenue line's own value
+            // at each end of a sub-range, with fill:1 telling Chart.js to
+            // shade against dataset index 1 (Total Cost). Chart.js
+            // interpolates the Cost line at those same x's automatically,
+            // so the shaded area always hugs both lines exactly - no
+            // fragile hand-built polygons that can point the wrong way.
+            const lossZoneLine = [{ x: 0, y: 0 }, { x: roundedBEP, y: bepRevenue }];
+            const profitZoneLine = [{ x: roundedBEP, y: bepRevenue }, { x: maxUnits, y: maxUnits * sp }];
+
+            const ctx = document.getElementById('cvpChart').getContext('2d');
+
+            if (cvpChartInstance) {
+                cvpChartInstance.data.datasets[0].data = revLine;
+                cvpChartInstance.data.datasets[1].data = tcLine;
+                cvpChartInstance.data.datasets[2].data = fcLine;
+                cvpChartInstance.data.datasets[3].data = bepPoint;
+                cvpChartInstance.data.datasets[4].data = lossZoneLine;
+                cvpChartInstance.data.datasets[5].data = profitZoneLine;
+                cvpChartInstance.options.scales.x.max = maxUnits;
+                cvpChartInstance.update();
+            } else {
+                cvpChartInstance = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        datasets: [
+                            {
+                                label: 'Total Revenue ($)',
+                                data: revLine,
+                                borderColor: '#28a745',
+                                borderWidth: 3,
+                                tension: 0,
+                                pointRadius: 0,
+                                order: 1
+                            },
+                            {
+                                label: 'Total Manufacturing Cost ($)',
+                                data: tcLine,
+                                borderColor: '#dc3545',
+                                borderWidth: 3,
+                                tension: 0,
+                                pointRadius: 0,
+                                order: 1
+                            },
+                            {
+                                label: 'Fixed Overhead ($)',
+                                data: fcLine,
+                                borderColor: '#7A7A7A',
+                                borderDash: [6, 6],
+                                borderWidth: 2,
+                                pointRadius: 0,
+                                order: 1
+                            },
+                            {
+                                label: 'Break-Even Point (BEP)',
+                                data: bepPoint,
+                                borderColor: '#111111',
+                                backgroundColor: '#F40009',
+                                borderWidth: 3,
+                                pointRadius: 7,
+                                pointHoverRadius: 11,
+                                showLine: false,
+                                order: 0
+                            },
+                            {
+                                label: 'Loss Zone',
+                                data: lossZoneLine,
+                                borderWidth: 0,
+                                pointRadius: 0,
+                                fill: 1,
+                                backgroundColor: 'rgba(220, 53, 69, 0.22)',
+                                order: 3
+                            },
+                            {
+                                label: 'Profit Zone',
+                                data: profitZoneLine,
+                                borderWidth: 0,
+                                pointRadius: 0,
+                                fill: 1,
+                                backgroundColor: 'rgba(40, 167, 69, 0.22)',
+                                order: 3
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: { mode: 'nearest', intersect: false },
+                        scales: {
+                            x: { type: 'linear', min: 0, max: maxUnits, title: { display: true, text: 'Diet Coke Production (Cases)' } },
+                            y: { title: { display: true, text: 'Financial Amount ($)' } }
+                        },
+                        plugins: {
+                            legend: {
+                                position: 'top',
+                                labels: {
+                                    boxWidth: 12,
+                                    font: { size: 11 },
+                                    filter: item => item.text !== 'Loss Zone' && item.text !== 'Profit Zone'
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        // ENHANCED CONTRIBUTION MARGIN CHART
+        function updateCMChart(sp, vc, cm, cmRatio) {
+            const ctx = document.getElementById('cmChart').getContext('2d');
+            if (cmChartInstance) {
+                cmChartInstance.data.datasets[0].data = [vc, cm];
+                cmChartInstance.update();
+            } else {
+                cmChartInstance = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Variable Cost / Case', 'Contribution Margin / Case'],
+                        datasets: [{
+                            data: [vc, cm],
+                            backgroundColor: ['#ffc107', '#17a2b8'],
+                            borderWidth: 2,
+                            borderColor: '#fff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
+                            tooltip: {
+                                callbacks: {
+                                    label: ctx => ` ${ctx.label}: $${ctx.raw.toFixed(2)} (${((ctx.raw/(vc+cm))*100).toFixed(1)}%)`
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+            document.getElementById('cm-caption').innerHTML =
+                `Out of every <strong>$${sp.toFixed(2)}</strong> case sold, <strong>$${vc.toFixed(2)}</strong> covers variable cost and ` +
+                `<strong>$${cm.toFixed(2)} (${(cmRatio*100).toFixed(1)}%)</strong> is Contribution Margin - the part that pays off Fixed Costs, then becomes profit.`;
+        }
+
+        function updateRevenueSplitChart(totalRevenue, totalVC, fc, profit) {
+            const ctx = document.getElementById('revenueSplitChart').getContext('2d');
+            const profitSeg = Math.max(0, profit);
+
+            if (revenueSplitChartInstance) {
+                const d = revenueSplitChartInstance.data.datasets;
+                d[0].data = [totalRevenue, 0];
+                d[1].data = [0, totalVC];
+                d[2].data = [0, fc];
+                d[3].data = [0, profitSeg];
+                revenueSplitChartInstance.update();
+            } else {
+                revenueSplitChartInstance = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Total Revenue', 'Cost + Profit'],
+                        datasets: [
+                            { label: 'Revenue', data: [totalRevenue, 0], backgroundColor: '#28a745', borderRadius: 4 },
+                            { label: 'Total Variable Cost', data: [0, totalVC], backgroundColor: '#ffc107', borderRadius: 4 },
+                            { label: 'Total Fixed Cost', data: [0, fc], backgroundColor: '#8A8A8A', borderRadius: 4 },
+                            { label: 'Net Profit', data: [0, profitSeg], backgroundColor: '#17a2b8', borderRadius: 4 }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
+                            tooltip: {
+                                callbacks: { label: ctx => ctx.raw > 0 ? ` ${ctx.dataset.label}: $${ctx.raw.toLocaleString(undefined,{maximumFractionDigits:0})}` : null }
+                            }
+                        },
+                        scales: {
+                            x: { stacked: true },
+                            y: { stacked: true, title: { display: true, text: 'Amount ($)' } }
+                        }
+                    }
+                });
+            }
+            document.getElementById('revenue-split-caption').innerHTML = (profit >= 0)
+                ? `Revenue covers Variable Cost + Fixed Cost, leaving <strong style="color:#17a2b8;">$${profit.toLocaleString(undefined,{maximumFractionDigits:0})} Net Profit</strong>.`
+                : `Costs exceed Revenue by <strong style="color:var(--coke-red);">$${Math.abs(profit).toLocaleString(undefined,{maximumFractionDigits:0})} (Net Loss)</strong> - the right bar is taller than the left.`;
+        }
+
+        // =========================================================
+        // INVENTORY MANAGEMENT LOGIC
+        // =========================================================
+        function getInventoryInputs() {
+            return {
+                demand: parseFloat(document.getElementById('inv-demand').value) || 0,
+                orderCost: parseFloat(document.getElementById('inv-order-cost').value) || 0,
+                holdCost: parseFloat(document.getElementById('inv-hold-cost').value) || 0,
+                leadTime: parseFloat(document.getElementById('inv-lead-time').value) || 0,
+                safety: parseFloat(document.getElementById('inv-safety').value) || 0,
+                days: parseFloat(document.getElementById('inv-days').value) || 1
+            };
+        }
+
+        function calculateInventoryKPIs() {
+            const inputs = getInventoryInputs();
+            if (inputs.demand <= 0 || inputs.holdCost <= 0 || inputs.days <= 0) return;
+
+            appState.inventoryParams = inputs;
+            saveState();
+
+            const eoq = Math.sqrt((2 * inputs.demand * inputs.orderCost) / inputs.holdCost);
+            const dailyDemand = inputs.demand / inputs.days;
+            const rop = (dailyDemand * inputs.leadTime) + inputs.safety;
+            const maxStock = rop + eoq;
+
+            document.getElementById('kpi-eoq').innerText = Math.round(eoq).toLocaleString();
+            document.getElementById('kpi-rop').innerText = Math.round(rop).toLocaleString();
+            document.getElementById('kpi-max-stock').innerText = Math.round(maxStock).toLocaleString();
+
+            calculateValuations();
+            updateStockStatusBar();
+        }
+
+        function updateStockStatusBar() {
+            const currentStock = calculateCurrentStock();
+            const rop = parseFloat(document.getElementById('kpi-rop').innerText.replace(/,/g, '')) || 0;
+            const maxStock = parseFloat(document.getElementById('kpi-max-stock').innerText.replace(/,/g, '')) || 1;
+
+            const scaleMax = maxStock * 1.15;
+            const fillPct = Math.max(0, Math.min(100, (currentStock / scaleMax) * 100));
+            const ropPct = Math.max(0, Math.min(100, (rop / scaleMax) * 100));
+            const maxPct = Math.max(0, Math.min(100, (maxStock / scaleMax) * 100));
+
+            const fillEl = document.getElementById('stock-bar-fill');
+            const ropMarkerEl = document.getElementById('stock-bar-rop-marker');
+            const maxMarkerEl = document.getElementById('stock-bar-max-marker');
+            if (fillEl) fillEl.style.width = fillPct + '%';
+            if (ropMarkerEl) ropMarkerEl.style.left = ropPct + '%';
+            if (maxMarkerEl) maxMarkerEl.style.left = maxPct + '%';
+
+            document.getElementById('stock-bar-note').innerHTML =
+                `Current Stock: <strong>${currentStock.toLocaleString()}</strong> cases &middot; ` +
+                `Reorder Point (ROP): <strong>${Math.round(rop).toLocaleString()}</strong> cases &middot; ` +
+                `Max Stock Limit: <strong>${Math.round(maxStock).toLocaleString()}</strong> cases`;
+        }
+
+        function validateTransactionSequence(transactionsList) {
+            const sorted = [...transactionsList].sort((a, b) => new Date(a.date) - new Date(b.date));
+            const openingCount = sorted.filter(t => t.type === 'OPENING').length;
+            if (openingCount > 1) return { valid: false, message: "Only one Opening Stock entry allowed!" };
+
+            let running = 0;
+            for (let t of sorted) {
+                if (t.type === 'IN' || t.type === 'OPENING') running += t.qty;
+                else if (t.type === 'OUT') running -= t.qty;
+                if (running < 0) return { valid: false, message: `Negative stock balance detected on ${t.date}.` };
+            }
+            return { valid: true };
+        }
+
+        function toggleTxnPriceField() {
+            const type = document.getElementById('txn-type').value;
+            document.getElementById('txn-price-group').style.display = (type === 'OUT') ? 'none' : 'block';
+        }
+
+        function addTransaction() {
+            const date = document.getElementById('txn-date').value;
+            const type = document.getElementById('txn-type').value;
+            const qty = parseInt(document.getElementById('txn-qty').value);
+            const needsPrice = (type !== 'OUT');
+            const price = needsPrice ? parseFloat(document.getElementById('txn-price').value) : null;
+
+            if (!date || isNaN(qty) || qty <= 0 || (needsPrice && (isNaN(price) || price <= 0))) {
+                showToast("Please enter valid transaction fields.", "error");
+                return;
+            }
+
+            const newTxn = { id: 'TXN-' + Date.now().toString().slice(-6), date, type, qty, price };
+            const candidateList = [...appState.transactions, newTxn];
+            const validation = validateTransactionSequence(candidateList);
+
+            if (!validation.valid) {
+                showToast(validation.message, "error");
+                return;
+            }
+
+            appState.transactions = candidateList;
+            appState.transactions.sort((a, b) => new Date(a.date) - new Date(b.date));
+            saveState();
+            
+            document.getElementById('txn-qty').value = '';
+            document.getElementById('txn-price').value = '';
+            showToast("Transaction Logged Successfully!");
+            renderLedger();
+        }
+
+        function startEdit(id) { editingTxnId = id; renderLedger(); }
+        function cancelEdit() { editingTxnId = null; renderLedger(); }
+
+        function toggleEditPriceCell(id) {
+            const type = document.getElementById(`edit-type-${id}`).value;
+            const method = document.getElementById('inv-method').value;
+            const cell = document.getElementById(`edit-price-cell-${id}`);
+            const txn = appState.transactions.find(t => t.id === id);
+            const existingPrice = txn && txn.price ? txn.price : '';
+            cell.innerHTML = (type === 'OUT')
+                ? `<span style="color:#888; font-size:0.8rem;">auto (${method})</span>`
+                : `<input type="number" id="edit-price-${id}" value="${existingPrice}" min="0.01" step="0.01" class="form-control" style="padding:4px; font-size:0.85rem; width:90px;">`;
+        }
+
+        function saveEdit(id) {
+            const editDate = document.getElementById(`edit-date-${id}`).value;
+            const editType = document.getElementById(`edit-type-${id}`).value;
+            const editQty = parseInt(document.getElementById(`edit-qty-${id}`).value);
+            const needsPrice = (editType !== 'OUT');
+            const editPrice = needsPrice ? parseFloat(document.getElementById(`edit-price-${id}`).value) : null;
+
+            if (!editDate || isNaN(editQty) || editQty <= 0 || (needsPrice && (isNaN(editPrice) || editPrice <= 0))) {
+                showToast("Invalid inputs in transaction edit.", "error");
+                return;
+            }
+
+            const updatedList = appState.transactions.map(t => t.id === id ? { id, date: editDate, type: editType, qty: editQty, price: editPrice } : t);
+            const validation = validateTransactionSequence(updatedList);
+            if (!validation.valid) { showToast(validation.message, "error"); return; }
+
+            appState.transactions = updatedList;
+            appState.transactions.sort((a, b) => new Date(a.date) - new Date(b.date));
+            editingTxnId = null;
+            saveState();
+            showToast("Transaction Updated!");
+            renderLedger();
+        }
+
+        function deleteTransaction(id) {
+            const remainingList = appState.transactions.filter(t => t.id !== id);
+            const validation = validateTransactionSequence(remainingList);
+            if (!validation.valid) { showToast("Cannot delete: " + validation.message, "error"); return; }
+
+            if (confirm("Delete this inventory transaction?")) {
+                appState.transactions = remainingList;
+                saveState();
+                showToast("Transaction Deleted.");
+                renderLedger();
+            }
+        }
+
+        function calculateCurrentStock() {
+            return appState.transactions.reduce((acc, curr) => (curr.type === 'IN' || curr.type === 'OPENING') ? acc + curr.qty : acc - curr.qty, 0);
+        }
+
+        function calculateValuations() {
+            const txns = appState.transactions;
+            const currentStock = calculateCurrentStock();
+            
+            document.getElementById('kpi-stock').innerText = currentStock.toLocaleString();
+            
+            const rop = parseFloat(document.getElementById('kpi-rop').innerText.replace(/,/g, '')) || 0;
+            const statusCard = document.getElementById('card-status');
+            const statusText = document.getElementById('kpi-inv-status');
+
+            statusCard.classList.remove('kpi-good', 'kpi-warn', 'kpi-crit');
+            
+            if (currentStock <= 0) {
+                statusText.innerText = "Out of Stock"; statusText.style.color = "var(--danger)"; statusCard.classList.add('kpi-crit');
+                setSystemStatus('danger', 'Out of Stock');
+            } else if (currentStock <= rop) {
+                statusText.innerText = "Low Stock"; statusText.style.color = "#d39e00"; statusCard.classList.add('kpi-warn');
+                setSystemStatus('warning', 'Low Stock Warning');
+            } else {
+                statusText.innerText = "Healthy"; statusText.style.color = "var(--success)"; statusCard.classList.add('kpi-good');
+                setSystemStatus('healthy');
+            }
+
+            if (currentStock === 0) {
+                document.getElementById('kpi-fifo').innerText = '$0.00';
+                document.getElementById('kpi-lifo').innerText = '$0.00';
+                document.getElementById('kpi-wac').innerText = '$0.00';
+                updateABCChart(0);
+                return;
+            }
+
+            // FIFO Valuation
+            let inBatches = txns.filter(t => t.type === 'IN' || t.type === 'OPENING').map(t => ({qty: t.qty, price: t.price}));
+            let outTotal = txns.filter(t => t.type === 'OUT').reduce((sum, t) => sum + t.qty, 0);
+            
+            let fifoBatches = JSON.parse(JSON.stringify(inBatches));
+            let toConsume = outTotal;
+            while(toConsume > 0 && fifoBatches.length > 0) {
+                if(fifoBatches[0].qty <= toConsume) { toConsume -= fifoBatches[0].qty; fifoBatches.shift(); }
+                else { fifoBatches[0].qty -= toConsume; toConsume = 0; }
+            }
+            let fifoValue = fifoBatches.reduce((sum, b) => sum + (b.qty * b.price), 0);
+
+            // LIFO Valuation
+            let lifoBatches = JSON.parse(JSON.stringify(inBatches));
+            let toConsumeLifo = outTotal;
+            while(toConsumeLifo > 0 && lifoBatches.length > 0) {
+                let last = lifoBatches.length - 1;
+                if(lifoBatches[last].qty <= toConsumeLifo) { toConsumeLifo -= lifoBatches[last].qty; lifoBatches.pop(); }
+                else { lifoBatches[last].qty -= toConsumeLifo; toConsumeLifo = 0; }
+            }
+            let lifoValue = lifoBatches.reduce((sum, b) => sum + (b.qty * b.price), 0);
+
+            // WAC Valuation
+            let wacQty = 0, wacTotalValue = 0;
+            txns.forEach(t => {
+                if(t.type === 'IN' || t.type === 'OPENING') {
+                    wacQty += t.qty; wacTotalValue += (t.qty * t.price);
+                } else {
+                    let avgPrice = wacQty > 0 ? wacTotalValue / wacQty : 0;
+                    wacQty -= t.qty; wacTotalValue -= (t.qty * avgPrice);
+                }
+            });
+
+            document.getElementById('kpi-fifo').innerText = formatCurrency(fifoValue);
+            document.getElementById('kpi-lifo').innerText = formatCurrency(lifoValue);
+            document.getElementById('kpi-wac').innerText = formatCurrency(wacTotalValue);
+
+            const method = document.getElementById('inv-method').value;
+            let currentActiveVal = method === 'FIFO' ? fifoValue : (method === 'LIFO' ? lifoValue : wacTotalValue);
+            updateABCChart(currentActiveVal);
+        }
+
+        // ABC ANALYSIS CHART
+        function updateABCChart(totalValuation) {
+            const valA = totalValuation * 0.70;
+            const valB = totalValuation * 0.20;
+            const valC = totalValuation * 0.10;
+
+            document.getElementById('abc-val-a').innerText = formatCurrency(valA);
+            document.getElementById('abc-val-b').innerText = formatCurrency(valB);
+            document.getElementById('abc-val-c').innerText = formatCurrency(valC);
+
+            const ctx = document.getElementById('abcChart').getContext('2d');
+            if (abcChartInstance) {
+                abcChartInstance.data.datasets[0].data = [valA, valB, valC];
+                abcChartInstance.update();
+            } else {
+                abcChartInstance = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Class A (70% Value)', 'Class B (20% Value)', 'Class C (10% Value)'],
+                        datasets: [{
+                            data: [valA, valB, valC],
+                            backgroundColor: ['#dc3545', '#ffc107', '#28a745'],
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(ctx) { return ` ${ctx.label}: $${ctx.raw.toLocaleString()}`; }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        function computeLedgerRows(method) {
+            let batches = [];
+            let avgQty = 0, avgValue = 0;
+            let runningQty = 0, runningValue = 0;
+            const rows = [];
+
+            appState.transactions.forEach(t => {
+                let unitCostDisplay, lineValue;
+
+                if (t.type === 'IN' || t.type === 'OPENING') {
+                    runningQty += t.qty;
+                    if (method === 'WAC') {
+                        avgQty += t.qty;
+                        avgValue += t.qty * t.price;
+                        runningValue = avgQty > 0 ? (avgValue / avgQty) * runningQty : 0;
+                    } else {
+                        batches.push({ qty: t.qty, rate: t.price });
+                        runningValue += t.qty * t.price;
+                    }
+                    unitCostDisplay = t.price;
+                    lineValue = t.qty * t.price;
+                } else {
+                    let remaining = t.qty;
+                    let cogs = 0;
+                    if (method === 'WAC') {
+                        const currentRate = runningQty > 0 ? runningValue / runningQty : 0;
+                        cogs = remaining * currentRate;
+                        runningQty -= t.qty;
+                        runningValue -= cogs;
+                        avgQty = runningQty; avgValue = runningValue;
+                    } else {
+                        while (remaining > 0 && batches.length > 0) {
+                            const idx = method === 'FIFO' ? 0 : batches.length - 1;
+                            const batch = batches[idx];
+                            const take = Math.min(batch.qty, remaining);
+                            cogs += take * batch.rate;
+                            batch.qty -= take;
+                            remaining -= take;
+                            if (batch.qty <= 0) batches.splice(idx, 1);
+                        }
+                        runningQty -= t.qty;
+                        runningValue -= cogs;
+                    }
+                    unitCostDisplay = t.qty > 0 ? cogs / t.qty : 0;
+                    lineValue = cogs;
+                }
+
+                rows.push({ txn: t, unitCostDisplay, lineValue, runningQty, runningValue });
+            });
+            return rows;
+        }
+
+        function renderLedger() {
+            const tbody = document.getElementById('ledger-body');
+            tbody.innerHTML = '';
+
+            appState.transactions.sort((a, b) => new Date(a.date) - new Date(b.date));
+            const method = document.getElementById('inv-method').value;
+            const ledgerRows = computeLedgerRows(method);
+
+            ledgerRows.forEach(row => {
+                const t = row.txn;
+                const tr = document.createElement('tr');
+
+                if (editingTxnId === t.id) {
+                    const priceFieldHtml = t.type === 'OUT'
+                        ? `<span style="color:#888; font-size:0.8rem;">auto (${method})</span>`
+                        : `<input type="number" id="edit-price-${t.id}" value="${t.price}" min="0.01" step="0.01" class="form-control" style="padding:4px; font-size:0.85rem; width:90px;">`;
+                    tr.innerHTML = `
+                        <td><input type="date" id="edit-date-${t.id}" value="${t.date}" class="form-control" style="padding:4px; font-size:0.85rem;"></td>
+                        <td>${t.id}</td>
+                        <td>
+                            <select id="edit-type-${t.id}" class="form-control" style="padding:4px; font-size:0.85rem;" onchange="toggleEditPriceCell('${t.id}')">
+                                <option value="OPENING" ${t.type==='OPENING'?'selected':''}>OPENING</option>
+                                <option value="IN" ${t.type==='IN'?'selected':''}>IN</option>
+                                <option value="OUT" ${t.type==='OUT'?'selected':''}>OUT</option>
+                            </select>
+                        </td>
+                        <td><input type="number" id="edit-qty-${t.id}" value="${t.qty}" min="1" step="1" class="form-control" style="padding:4px; font-size:0.85rem; width:80px;"></td>
+                        <td id="edit-price-cell-${t.id}">${priceFieldHtml}</td>
+                        <td>${formatCurrency(row.lineValue)}</td>
+                        <td><strong>${row.runningQty.toLocaleString()}</strong></td>
+                        <td><strong>${formatCurrency(row.runningValue)}</strong></td>
+                        <td>
+                            <button class="btn btn-primary" style="padding:4px 8px; font-size:0.8rem;" onclick="saveEdit('${t.id}')"><i class="fas fa-check"></i></button>
+                            <button class="btn btn-outline-light" style="padding:4px 8px; font-size:0.8rem; color:#333; border-color:#ccc;" onclick="cancelEdit()"><i class="fas fa-times"></i></button>
+                        </td>
+                    `;
+                } else {
+                    let typeColor = 'var(--success)';
+                    if (t.type === 'OUT') typeColor = 'var(--danger)';
+                    if (t.type === 'OPENING') typeColor = '#007bff';
+
+                    tr.innerHTML = `
+                        <td>${t.date}</td>
+                        <td>${t.id}</td>
+                        <td><span style="color: ${typeColor}; font-weight: bold;">${t.type}</span></td>
+                        <td>${t.qty}</td>
+                        <td>${formatCurrency(row.unitCostDisplay)}${t.type==='OUT' ? ` <span style="font-size:0.7rem;color:#888;">(${method})</span>` : ''}</td>
+                        <td>${formatCurrency(row.lineValue)}</td>
+                        <td><strong>${row.runningQty.toLocaleString()}</strong></td>
+                        <td><strong>${formatCurrency(row.runningValue)}</strong></td>
+                        <td>
+                            <button class="btn btn-outline-light" style="color:var(--coke-dark-red); border-color:var(--diet-dark-silver); padding:4px 8px; margin-right:4px;" onclick="startEdit('${t.id}')"><i class="fas fa-edit"></i></button>
+                            <button class="btn btn-outline-light" style="color:var(--danger); border-color:var(--danger); padding:4px 8px;" onclick="deleteTransaction('${t.id}')"><i class="fas fa-trash"></i></button>
+                        </td>
+                    `;
+                }
+                tbody.appendChild(tr);
+            });
+
+            calculateInventoryKPIs();
+            calculateValuations();
+            updateStockStatusBar();
+        }
+
+        // INITIALIZATION & RESET
+        function loadSavedState() {
+            document.getElementById('cvp-sp').value = appState.cvp.sp;
+            document.getElementById('cvp-vc').value = appState.cvp.vc;
+            document.getElementById('cvp-fc').value = appState.cvp.fc;
+            document.getElementById('cvp-sales').value = appState.cvp.sales;
+            document.getElementById('cvp-target').value = appState.cvp.target;
+            
+            document.getElementById('inv-demand').value = appState.inventoryParams.demand;
+            document.getElementById('inv-order-cost').value = appState.inventoryParams.orderCost;
+            document.getElementById('inv-hold-cost').value = appState.inventoryParams.holdCost;
+            document.getElementById('inv-lead-time').value = appState.inventoryParams.leadTime;
+            document.getElementById('inv-safety').value = appState.inventoryParams.safety;
+            document.getElementById('inv-days').value = appState.inventoryParams.days;
+
+            document.getElementById('txn-date').valueAsDate = new Date();
+            toggleTxnPriceField();
+
+            calculateCVP();
+            renderLedger();
+            updateTimestamp();
+        }
+
+        function resetDashboard() {
+            if (confirm("Reset entire dashboard to factory defaults?")) {
+                appState = JSON.parse(JSON.stringify(defaultState));
+                saveState();
+                loadSavedState();
+                showToast("Dashboard Reset Successful!");
+            }
+        }
+
+        window.onload = loadSavedState;
+    </script>
+</body>
+</html>
